@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+n8n-data/
+.n8n/
+*.zip
+.DS_Store

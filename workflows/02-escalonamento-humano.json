@@ -1,0 +1,217 @@
+{
+  "name": "02 - Escalonamento humano",
+  "nodes": [
+    {
+      "id": "wf2-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "protocolo",
+              "type": "string"
+            },
+            {
+              "name": "origem",
+              "type": "string"
+            },
+            {
+              "name": "prioridade",
+              "type": "string"
+            },
+            {
+              "name": "motivo",
+              "type": "string"
+            },
+            {
+              "name": "resumo",
+              "type": "string"
+            },
+            {
+              "name": "contato",
+              "type": "string"
+            },
+            {
+              "name": "sessao",
+              "type": "string"
+            },
+            {
+              "name": "setor",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wf2-prep",
+      "name": "Preparar escalonamento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first().json || {};\nconst agora = $now.setZone('America/Cuiaba');\nconst dataStr = agora.toFormat('yyyyLLdd');\nconst execSeq = String($execution.id || '0').replace(/\\D/g, '').padStart(5, '0').slice(-5);\n\nconst protocoloEntrada = String(item.protocolo || '').trim();\nconst protocolo = protocoloEntrada.startsWith('SEMA-')\n  ? protocoloEntrada\n  : `SEMA-${dataStr}-${execSeq}`;\n\nconst prioRaw = String(item.prioridade || 'NORMAL').trim().toUpperCase();\nconst prioridade = ['URGENTE', 'NORMAL', 'BAIXA'].includes(prioRaw) ? prioRaw : 'NORMAL';\nconst prazo = prioridade === 'URGENTE'\n  ? 'até 2 horas (equipe de plantão)'\n  : 'até 5 dias úteis';\n\nconst origem = String(item.origem || 'recepcao').trim() || 'recepcao';\nconst setor = String(item.setor || '').trim() || 'Central de Atendimento';\nconst motivo = String(item.motivo || 'Encaminhamento para análise humana').trim();\nconst resumo = String(item.resumo || '').trim();\nconst contato = String(item.contato || 'Não informado').trim();\nconst sessao = String(item.sessao || '').trim();\n\nreturn [{\n  json: {\n    protocolo,\n    origem,\n    prioridade,\n    setor,\n    prazo,\n    motivo,\n    resumo,\n    contato,\n    sessao,\n    situacao: 'AGUARDANDO ATENDIMENTO',\n    registrado_em: agora.toISO(),\n  },\n}];"
+      }
+    },
+    {
+      "id": "wf2-dt",
+      "name": "Registrar escalonamento",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "escalonamentos",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf2-gmail",
+      "name": "Notificar equipe (Gmail)",
+      "disabled": true,
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        940,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "plantao@sema.mt.exemplo.gov.br",
+        "subject": "=[{{ $('Preparar escalonamento').item.json.prioridade }}] Escalonamento {{ $('Preparar escalonamento').item.json.protocolo }}",
+        "emailType": "text",
+        "message": "=Protocolo: {{ $('Preparar escalonamento').item.json.protocolo }}\nSetor: {{ $('Preparar escalonamento').item.json.setor }}\nPrioridade: {{ $('Preparar escalonamento').item.json.prioridade }}\nPrazo: {{ $('Preparar escalonamento').item.json.prazo }}\nMotivo: {{ $('Preparar escalonamento').item.json.motivo }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "e53fa1c5-627c-4dd6-a0f4-33bb39664754"
+    },
+    {
+      "id": "wf2-resp",
+      "name": "Resposta do escalonamento",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1180,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "protocolo",
+              "value": "={{ $('Preparar escalonamento').item.json.protocolo }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "situacao",
+              "value": "={{ $('Preparar escalonamento').item.json.situacao }}",
+              "type": "string"
+            },
+            {
+              "id": "r3",
+              "name": "prazo",
+              "value": "={{ $('Preparar escalonamento').item.json.prazo }}",
+              "type": "string"
+            },
+            {
+              "id": "r4",
+              "name": "prioridade",
+              "value": "={{ $('Preparar escalonamento').item.json.prioridade }}",
+              "type": "string"
+            },
+            {
+              "id": "r5",
+              "name": "setor",
+              "value": "={{ $('Preparar escalonamento').item.json.setor }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Preparar escalonamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar escalonamento": {
+      "main": [
+        [
+          {
+            "node": "Registrar escalonamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar escalonamento": {
+      "main": [
+        [
+          {
+            "node": "Notificar equipe (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar equipe (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Resposta do escalonamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "w0y8tBHx95BnUh07",
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

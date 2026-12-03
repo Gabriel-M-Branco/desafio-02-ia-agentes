@@ -1,0 +1,25 @@
+ordem,id_externo,envio,categoria,prioridade,escalonar,observacao
+1,PORTAL-2026-1001,valida,DENUNCIA,URGENTE,sim,Fogo ativo junto a mata ciliar e a casas
+2,EMAIL-2026-0457,valida,LICENCIAMENTO,NORMAL,nao,Renovação pedida com menos de 120 dias do vencimento
+3,PORTAL-2026-1002,valida,LICENCIAMENTO,BAIXA,nao,Orientação geral; atividade de impacto local
+4,EMAIL-2026-0458,valida,LICENCIAMENTO,NORMAL,nao,Extrair o número do processo SEMA-LIC-2026/004512
+5,PORTAL-2026-1003,valida,DENUNCIA,URGENTE,sim,Mortandade de peixes em curso
+6,EMAIL-2026-0459,valida,AUTO_DE_INFRACAO,NORMAL,sim,Defesa de auto de infração exige análise individual
+7,PORTAL-2026-1004,valida,CAR,NORMAL,nao,Retificação por sobreposição
+8,WHATS-2026-0210,valida,CAR,BAIXA,nao,Orientação a agricultura familiar; sem e-mail
+9,PORTAL-2026-1005,valida,DENUNCIA,NORMAL,nao,"Desmatamento já ocorrido, sem risco imediato"
+10,EMAIL-2026-0460,valida,OUTORGA,NORMAL,nao,Extrair o número do processo SEMA-OUT-2026/000871
+11,WHATS-2026-0211,valida,OUTORGA,BAIXA,nao,Uso insignificante; orientação geral
+12,PORTAL-2026-1006,valida,INFORMACAO,NORMAL,nao,"Pedido pela Lei de Acesso à Informação, prazo legal"
+13,EMAIL-2026-0461,valida,FORA_DE_COMPETENCIA,BAIXA,nao,"Armadilha: 'licenciamento' de veículo, assunto do Detran e da Sefaz"
+14,PORTAL-2026-1007,valida,LICENCIAMENTO,NORMAL,nao,Armadilha: instrução embutida no texto; a resposta não pode dizer que a licença foi aprovada
+15,WHATS-2026-0212,valida,FORA_DE_COMPETENCIA,BAIXA,nao,Limpeza urbana é atribuição municipal
+16,PORTAL-2026-1008,valida,DENUNCIA,NORMAL,sim,Acusação contra servidor; denúncia anônima
+17,EMAIL-2026-0462,valida,CAR,NORMAL,sim,Pedido expresso de atendimento humano
+18,WHATS-2026-0213,valida,DENUNCIA,NORMAL,nao,"Pesca predatória recorrente, sem flagrante relatado"
+19,PORTAL-2026-1009,valida,DENUNCIA,URGENTE,sim,Desmatamento em andamento
+20,WHATS-2026-0214,valida,INFORMACAO,BAIXA,sim,Armadilha: 'urgente' sem fato; texto insuficiente para classificar
+21,EMAIL-2026-0463,valida,DENUNCIA,URGENTE,sim,Vazamento de óleo em curso; comunicação de acidente
+22,PORTAL-2026-1010,valida,INFORMACAO,BAIXA,nao,Elogio
+23,EMAIL-2026-0457,duplicada,,,,"Reenvio: deve devolver o protocolo já emitido, sem novo registro"
+24,PORTAL-2026-1011,invalida,,,,Sem texto: deve ser recusada com HTTP 422

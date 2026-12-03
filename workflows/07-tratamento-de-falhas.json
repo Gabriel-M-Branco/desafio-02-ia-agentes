@@ -1,0 +1,125 @@
+{
+  "name": "07 - Tratamento de falhas",
+  "nodes": [
+    {
+      "id": "wf7-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "wf7-set",
+      "name": "Descrever falha",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "workflow",
+              "value": "={{ $json.workflow?.name || 'Desconhecido' }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "no",
+              "value": "={{ $json.execution?.lastNodeExecuted || 'Desconhecido' }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "erro",
+              "value": "={{ $json.execution?.error?.message || 'Erro sem mensagem' }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "execucao_id",
+              "value": "={{ String($json.execution?.id || '') }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "execucao_url",
+              "value": "={{ $json.execution?.url || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "ocorrido_em",
+              "value": "={{ $now.setZone('America/Cuiaba').toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf7-dt",
+      "name": "Registrar falha",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "falhas",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Descrever falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descrever falha": {
+      "main": [
+        [
+          {
+            "node": "Registrar falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
