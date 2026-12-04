@@ -111,13 +111,17 @@
         712
       ],
       "parameters": {
-        "options": {}
+        "options": {},
+        "model": "text-embedding-3-small"
       },
       "credentials": {
         "openAiApi": {
           "name": "OpenAI (curso)"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "id": "wf5-tool-consulta",
@@ -181,7 +185,7 @@
             "resumo": "={{ $fromAI('resumo', 'Resumo objetivo do caso informado pelo cidadão', 'string') }}",
             "contato": "={{ $fromAI('contato', 'Telefone ou e-mail fornecido pelo cidadão para retorno', 'string') }}",
             "sessao": "={{ $('When chat message received').item.json.sessionId }}",
-            "setor": "Central de Atendimento"
+            "setor": "={{ $fromAI('setor', 'Setor responsável pelo assunto: Coordenadoria de Licenciamento, Coordenadoria do Cadastro Ambiental Rural, Coordenadoria de Recursos Hídricos, Coordenadoria de Fiscalização, Corregedoria, Assessoria de Julgamento de Processos, Ouvidoria Setorial ou Central de Atendimento', 'string') }}"
           },
           "matchingColumns": [],
           "schema": [

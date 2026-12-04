@@ -33,6 +33,10 @@
             {
               "name": "texto_gerado",
               "type": "string"
+            },
+            {
+              "name": "escalonado",
+              "type": "boolean"
             }
           ]
         }
@@ -213,7 +217,7 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const orig = $('When Executed by Another Workflow').first().json || {};\nconst form = $input.first()?.json || {};\nconst decisao = String(form['Decisão'] || form.decisao || 'Aprovar texto gerado').trim();\nconst textoCorrigido = String(form['Texto corrigido'] || form.texto_corrigido || '').trim();\nconst servidor = String(form['Servidor responsável'] || form.servidor_responsavel || 'Servidor').trim();\n\nconst corrigida = decisao.toLowerCase().includes('corrig') && textoCorrigido.length > 0;\nconst respostaFinal = corrigida ? textoCorrigido : String(orig.texto_gerado || '');\nconst statusRev = corrigida ? 'CORRIGIDA' : 'APROVADA';\nconst problemasFinal = `${orig.problemas || ''} | Decisão humana (${statusRev}) por ${servidor}`.replace(/^\\s*\\|\\s*/, '');\n\nreturn [{\n  json: {\n    protocolo: orig.protocolo,\n    resposta: respostaFinal,\n    revisao_aprovada: true,\n    revisao_problemas: problemasFinal,\n    status_revisao_humana: statusRev,\n  },\n}];"
+        "jsCode": "const orig = $('When Executed by Another Workflow').first().json || {};\nconst form = $input.first()?.json || {};\nconst decisao = String(form['Decisão'] || form.decisao || 'Aprovar texto gerado').trim();\nconst textoCorrigido = String(form['Texto corrigido'] || form.texto_corrigido || '').trim();\nconst servidor = String(form['Servidor responsável'] || form.servidor_responsavel || 'Servidor').trim();\n\nconst corrigida = decisao.toLowerCase().includes('corrig') && textoCorrigido.length > 0;\nconst respostaFinal = corrigida ? textoCorrigido : String(orig.texto_gerado || '');\nconst statusRev = corrigida ? 'CORRIGIDA' : 'APROVADA';\nconst problemasFinal = `${orig.problemas || ''} | Decisão humana (${statusRev}) por ${servidor}`.replace(/^\\s*\\|\\s*/, '');\nconst foiEscalonado = orig.escalonado === true || String(orig.escalonado || '').toLowerCase() === 'true';\n\nreturn [{\n  json: {\n    protocolo: orig.protocolo,\n    resposta: respostaFinal,\n    revisao_aprovada: false,\n    revisao_problemas: problemasFinal,\n    status_revisao_humana: statusRev,\n    situacao_demanda: foiEscalonado ? 'ESCALONADA' : 'REGISTRADA',\n  },\n}];"
       }
     },
     {
@@ -271,7 +275,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1460,
+        1720,
         300
       ],
       "parameters": {
@@ -310,6 +314,77 @@
           ]
         },
         "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf13-upd-dem",
+      "name": "Atualizar demanda aprovada",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1460,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "demandas",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Aplicar decisão humana').first().json.protocolo }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "resposta": "={{ $('Aplicar decisão humana').first().json.resposta }}",
+            "revisao_problemas": "={{ $('Aplicar decisão humana').first().json.revisao_problemas }}",
+            "situacao": "={{ $('Aplicar decisão humana').first().json.situacao_demanda }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "resposta",
+              "displayName": "resposta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revisao_problemas",
+              "displayName": "revisao_problemas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "situacao",
+              "displayName": "situacao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
         "options": {}
       }
     }
@@ -360,6 +435,17 @@
       ]
     },
     "Atualizar revisão pendente": {
+      "main": [
+        [
+          {
+            "node": "Atualizar demanda aprovada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar demanda aprovada": {
       "main": [
         [
           {

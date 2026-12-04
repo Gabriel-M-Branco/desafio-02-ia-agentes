@@ -152,7 +152,7 @@
         "operation": "completion",
         "respondWith": "text",
         "completionTitle": "={{ $json.protocolo ? ('Demanda registrada — Protocolo ' + $json.protocolo) : 'Demanda não registrada' }}",
-        "completionMessage": "={{ $json.protocolo ? ('Protocolo: ' + $json.protocolo + '\\nSetor: ' + $json.setor + '\\nSituação: ' + $json.situacao + '\\nPrazo: ' + $json.prazo + '\\n\\n' + $json.resposta) : $json.resposta }}",
+        "completionMessage": "={{ $json.protocolo ? ('Protocolo: ' + $json.protocolo + '\\nCategoria: ' + ($json.categoria || '-') + '\\nPrioridade: ' + ($json.prioridade || '-') + '\\nSetor: ' + $json.setor + '\\nSituação: ' + $json.situacao + '\\nPrazo: ' + $json.prazo + '\\n\\n' + $json.resposta) : $json.resposta }}",
         "options": {}
       }
     }

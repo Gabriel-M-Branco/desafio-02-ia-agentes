@@ -102,7 +102,10 @@
         "openAiApi": {
           "name": "OpenAI (curso)"
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "id": "wf4-loader",

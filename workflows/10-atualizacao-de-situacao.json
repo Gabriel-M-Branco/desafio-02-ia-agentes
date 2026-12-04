@@ -360,7 +360,7 @@
         "operation": "completion",
         "respondWith": "text",
         "completionTitle": "={{ $('Avaliar registros').first().json.encontrado ? 'Situação atualizada' : 'Protocolo não encontrado' }}",
-        "completionMessage": "={{ $('Avaliar registros').first().json.encontrado ? ('Protocolo: ' + $('Avaliar registros').first().json.protocolo + '\\nSituação anterior: ' + $('Avaliar registros').first().json.situacao_anterior + '\\nNova situação: ' + $('Avaliar registros').first().json.nova_situacao) : ('O protocolo ' + $('Avaliar registros').first().json.protocolo + ' não foi localizado nos registros da Central.') }}",
+        "completionMessage": "={{ $('Avaliar registros').first().json.encontrado ? ('Protocolo: ' + $('Avaliar registros').first().json.protocolo + '\\nSituação anterior: ' + $('Avaliar registros').first().json.situacao_anterior + '\\nNova situação: ' + $('Avaliar registros').first().json.nova_situacao + ($('Avaliar registros').first().json.observacao ? ('\\nObservação registrada na confirmação: ' + $('Avaliar registros').first().json.observacao) : '')) : ('O protocolo ' + $('Avaliar registros').first().json.protocolo + ' não foi localizado nos registros da Central.') }}",
         "options": {}
       }
     }

@@ -1,12 +1,12 @@
 # Relatório Diário — Central de Demandas Ambientais (SEMA-MT)
 
-Data de referência: **2026-12-03** | Gerado em: **03/12/2026 23:32 (America/Cuiaba)** | Janela: últimas 24 horas.
+Data de referência: **2026-12-04** | Gerado em: **04/12/2026 00:03 (America/Cuiaba)** | Janela: últimas 24 horas.
 
 ## Síntese do Período
 
-Em 03/12/2026, a Central de Atendimento da SEMA-MT registrou 25 demandas, com predominância das categorias Denúncia, CAR e Licenciamento, com 7, 5 e 4 ocorrências, respectivamente. Quanto à prioridade, foram contabilizadas 4 demandas urgentes, 13 normais e 8 baixas. Na situação, 14 demandas foram registradas, 9 escalonadas, 1 concluída e 1 arquivada, enquanto o total de escalonamentos informado foi de 10. Houve 1 falha no período, relacionada ao workflow de recepção de demandas, e não foram registradas respostas retidas.
+No período, a Central de Atendimento da SEMA-MT registrou 25 demandas, com predominância das categorias DENUNCIA, com 7 registros, e CAR, com 5. Quanto à prioridade, foram contabilizadas 4 demandas URGENTES, 13 NORMAIS e 8 de prioridade BAIXA. A situação das demandas foi distribuída em 9 ESCALONADAS, 1 CONCLUÍDA, 14 REGISTRADAS e 1 ARQUIVADA. Foram registrados 10 escalonamentos, 1 resposta retida e 1 falha no workflow de recepção de demandas, na etapa de classificação da demanda.
 
-_Síntese redigida pelo modelo gpt-5.6-luna (1477 tokens) exclusivamente a partir dos indicadores calculados abaixo._
+_Síntese redigida pelo modelo gpt-5.6-luna (1546 tokens) exclusivamente a partir dos indicadores calculados abaixo._
 
 ## Indicadores Gerais e Consumo de Tokens
 
@@ -14,13 +14,13 @@ _Síntese redigida pelo modelo gpt-5.6-luna (1477 tokens) exclusivamente a parti
 | --- | ---: |
 | Demandas válidas registradas | 25 |
 | Casos escalonados à equipe humana | 10 |
-| Respostas retidas para revisão | 0 |
+| Respostas retidas para revisão | 1 |
 | Falhas registradas | 1 |
 | Tokens de entrada (demandas) | 50450 |
 | Tokens de saída (demandas) | 6631 |
 | Total de tokens (demandas) | 57081 |
 | Média de tokens por demanda | 2283 |
-| Tokens da síntese do relatório | 1477 |
+| Tokens da síntese do relatório | 1546 |
 
 ## Demandas por Categoria
 
@@ -68,7 +68,9 @@ _Síntese redigida pelo modelo gpt-5.6-luna (1477 tokens) exclusivamente a parti
 
 ## Respostas Retidas para Revisão Humana
 
-_Nenhuma resposta retida para revisão no período._
+| Protocolo | Categoria | Prioridade | Motivo da retenção |
+| --- | --- | --- | --- |
+| SEMA-20261203-00025 | OUTORGA | NORMAL | Simulação controlada de retenção para validação da Extensão 14 / Decisão humana (CORRIGIDA) por Ana Paula Costa |
 
 ## Falhas Registradas no Período
 
