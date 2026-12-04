@@ -33,7 +33,6 @@ from dotenv import load_dotenv
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
-load_dotenv(BASE.parents[2] / ".env")
 
 
 def carregar_gabarito() -> list[dict]:

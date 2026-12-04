@@ -1,0 +1,380 @@
+{
+  "name": "13 - Aprovacao humana de resposta retida",
+  "nodes": [
+    {
+      "id": "wf13-trig",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        180,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "protocolo",
+              "type": "string"
+            },
+            {
+              "name": "categoria",
+              "type": "string"
+            },
+            {
+              "name": "prioridade",
+              "type": "string"
+            },
+            {
+              "name": "problemas",
+              "type": "string"
+            },
+            {
+              "name": "texto_gerado",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wf13-ins",
+      "name": "Registrar revisão pendente",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "revisoes_pendentes",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "protocolo": "={{ $json.protocolo }}",
+            "categoria": "={{ $json.categoria }}",
+            "prioridade": "={{ $json.prioridade }}",
+            "problemas": "={{ $json.problemas }}",
+            "texto_gerado": "={{ $json.texto_gerado }}",
+            "resume_url": "={{ $execution.resumeFormUrl }}",
+            "situacao": "AGUARDANDO_APROVACAO",
+            "criado_em": "={{ $now.setZone('America/Cuiaba').toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "protocolo",
+              "displayName": "protocolo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "prioridade",
+              "displayName": "prioridade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "problemas",
+              "displayName": "problemas",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "texto_gerado",
+              "displayName": "texto_gerado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "resume_url",
+              "displayName": "resume_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "situacao",
+              "displayName": "situacao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "criado_em",
+              "displayName": "criado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf13-wait",
+      "name": "Aguardar aprovação humana",
+      "webhookId": "desafio02-aprovacao-humana-v2",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Aprovação Humana de Resposta Retida — SEMA-MT",
+        "formDescription": "={{ 'Protocolo: ' + $('When Executed by Another Workflow').first().json.protocolo + '\\nProblemas apontados: ' + $('When Executed by Another Workflow').first().json.problemas + '\\n\\nTexto gerado retido:\\n' + $('When Executed by Another Workflow').first().json.texto_gerado }}",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decisão",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Aprovar texto gerado"
+                  },
+                  {
+                    "option": "Enviar texto corrigido"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Texto corrigido",
+              "fieldType": "textarea",
+              "placeholder": "Preencha apenas se optar por enviar texto corrigido",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Servidor responsável",
+              "fieldType": "text",
+              "placeholder": "Nome ou matrícula do servidor",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf13-apply",
+      "name": "Aplicar decisão humana",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const orig = $('When Executed by Another Workflow').first().json || {};\nconst form = $input.first()?.json || {};\nconst decisao = String(form['Decisão'] || form.decisao || 'Aprovar texto gerado').trim();\nconst textoCorrigido = String(form['Texto corrigido'] || form.texto_corrigido || '').trim();\nconst servidor = String(form['Servidor responsável'] || form.servidor_responsavel || 'Servidor').trim();\n\nconst corrigida = decisao.toLowerCase().includes('corrig') && textoCorrigido.length > 0;\nconst respostaFinal = corrigida ? textoCorrigido : String(orig.texto_gerado || '');\nconst statusRev = corrigida ? 'CORRIGIDA' : 'APROVADA';\nconst problemasFinal = `${orig.problemas || ''} | Decisão humana (${statusRev}) por ${servidor}`.replace(/^\\s*\\|\\s*/, '');\n\nreturn [{\n  json: {\n    protocolo: orig.protocolo,\n    resposta: respostaFinal,\n    revisao_aprovada: true,\n    revisao_problemas: problemasFinal,\n    status_revisao_humana: statusRev,\n  },\n}];"
+      }
+    },
+    {
+      "id": "wf13-upd",
+      "name": "Atualizar revisão pendente",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1220,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "revisoes_pendentes",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $json.protocolo }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "situacao": "={{ $json.status_revisao_humana }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "situacao",
+              "displayName": "situacao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf13-ret",
+      "name": "Retornar decisão",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1460,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "protocolo",
+              "value": "={{ $('Aplicar decisão humana').item.json.protocolo }}",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "resposta",
+              "value": "={{ $('Aplicar decisão humana').item.json.resposta }}",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "revisao_aprovada",
+              "value": "={{ $('Aplicar decisão humana').item.json.revisao_aprovada }}",
+              "type": "boolean"
+            },
+            {
+              "id": "d4",
+              "name": "revisao_problemas",
+              "value": "={{ $('Aplicar decisão humana').item.json.revisao_problemas }}",
+              "type": "string"
+            },
+            {
+              "id": "d5",
+              "name": "status_revisao_humana",
+              "value": "={{ $('Aplicar decisão humana').item.json.status_revisao_humana }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Registrar revisão pendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar revisão pendente": {
+      "main": [
+        [
+          {
+            "node": "Aguardar aprovação humana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aguardar aprovação humana": {
+      "main": [
+        [
+          {
+            "node": "Aplicar decisão humana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aplicar decisão humana": {
+      "main": [
+        [
+          {
+            "node": "Atualizar revisão pendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar revisão pendente": {
+      "main": [
+        [
+          {
+            "node": "Retornar decisão",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "3nPz3BfgNLLTcaEP",
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -2,80 +2,111 @@
   "name": "02 - Escalonamento humano",
   "nodes": [
     {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "protocolo"
+            },
+            {
+              "name": "origem"
+            },
+            {
+              "name": "prioridade"
+            },
+            {
+              "name": "motivo"
+            },
+            {
+              "name": "resumo"
+            },
+            {
+              "name": "contato"
+            },
+            {
+              "name": "sessao"
+            },
+            {
+              "name": "setor"
+            }
+          ]
+        }
+      },
       "id": "wf2-trigger",
       "name": "When Executed by Another Workflow",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        220,
-        300
-      ],
-      "parameters": {
-        "inputSource": "workflowInputs",
-        "workflowInputs": {
-          "values": [
-            {
-              "name": "protocolo",
-              "type": "string"
-            },
-            {
-              "name": "origem",
-              "type": "string"
-            },
-            {
-              "name": "prioridade",
-              "type": "string"
-            },
-            {
-              "name": "motivo",
-              "type": "string"
-            },
-            {
-              "name": "resumo",
-              "type": "string"
-            },
-            {
-              "name": "contato",
-              "type": "string"
-            },
-            {
-              "name": "sessao",
-              "type": "string"
-            },
-            {
-              "name": "setor",
-              "type": "string"
-            }
-          ]
-        }
-      }
+        192,
+        304
+      ]
     },
     {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "hp1",
+              "leftValue": "={{ String($json.protocolo || '').trim() }}",
+              "rightValue": "SEMA-",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf2-has-proto",
+      "name": "Já possui protocolo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        432,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "AqGu1xQo3QTlfz89"
+        },
+        "options": {}
+      },
+      "id": "wf2-gen-proto",
+      "name": "Gerar protocolo sequencial",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const orig = $('When Executed by Another Workflow').first().json || {};\nconst entrada = $input.first()?.json || {};\nconst agora = $now.setZone('America/Cuiaba');\n\nconst protoOrig = String(orig.protocolo || '').trim();\nconst protoGen = String(entrada.protocolo || '').trim();\nconst protocolo = protoOrig.startsWith('SEMA-')\n  ? protoOrig\n  : (protoGen.startsWith('SEMA-') ? protoGen : `SEMA-${agora.toFormat('yyyyLLdd')}-${String($execution.id || '0').replace(/\\D/g, '').padStart(5, '0').slice(-5)}`);\n\nconst prioRaw = String(orig.prioridade || 'NORMAL').trim().toUpperCase();\nconst prioridade = ['URGENTE', 'NORMAL', 'BAIXA'].includes(prioRaw) ? prioRaw : 'NORMAL';\nconst prazo = prioridade === 'URGENTE'\n  ? 'até 2 horas (equipe de plantão)'\n  : 'até 5 dias úteis';\n\nreturn [{\n  json: {\n    protocolo,\n    origem: String(orig.origem || 'recepcao').trim() || 'recepcao',\n    prioridade,\n    setor: String(orig.setor || '').trim() || 'Central de Atendimento',\n    prazo,\n    motivo: String(orig.motivo || 'Encaminhamento para análise humana').trim(),\n    resumo: String(orig.resumo || '').trim(),\n    contato: String(orig.contato || 'Não informado').trim(),\n    sessao: String(orig.sessao || '').trim(),\n    situacao: 'AGUARDANDO ATENDIMENTO',\n    registrado_em: agora.toISO(),\n  },\n}];"
+      },
       "id": "wf2-prep",
       "name": "Preparar escalonamento",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        460,
-        300
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "const item = $input.first().json || {};\nconst agora = $now.setZone('America/Cuiaba');\nconst dataStr = agora.toFormat('yyyyLLdd');\nconst execSeq = String($execution.id || '0').replace(/\\D/g, '').padStart(5, '0').slice(-5);\n\nconst protocoloEntrada = String(item.protocolo || '').trim();\nconst protocolo = protocoloEntrada.startsWith('SEMA-')\n  ? protocoloEntrada\n  : `SEMA-${dataStr}-${execSeq}`;\n\nconst prioRaw = String(item.prioridade || 'NORMAL').trim().toUpperCase();\nconst prioridade = ['URGENTE', 'NORMAL', 'BAIXA'].includes(prioRaw) ? prioRaw : 'NORMAL';\nconst prazo = prioridade === 'URGENTE'\n  ? 'até 2 horas (equipe de plantão)'\n  : 'até 5 dias úteis';\n\nconst origem = String(item.origem || 'recepcao').trim() || 'recepcao';\nconst setor = String(item.setor || '').trim() || 'Central de Atendimento';\nconst motivo = String(item.motivo || 'Encaminhamento para análise humana').trim();\nconst resumo = String(item.resumo || '').trim();\nconst contato = String(item.contato || 'Não informado').trim();\nconst sessao = String(item.sessao || '').trim();\n\nreturn [{\n  json: {\n    protocolo,\n    origem,\n    prioridade,\n    setor,\n    prazo,\n    motivo,\n    resumo,\n    contato,\n    sessao,\n    situacao: 'AGUARDANDO ATENDIMENTO',\n    registrado_em: agora.toISO(),\n  },\n}];"
-      }
+        928,
+        304
+      ]
     },
     {
-      "id": "wf2-dt",
-      "name": "Registrar escalonamento",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        700,
-        300
-      ],
       "parameters": {
-        "resource": "row",
-        "operation": "insert",
         "dataTableId": {
           "__rl": true,
           "value": "escalonamentos",
@@ -88,40 +119,42 @@
           "schema": []
         },
         "options": {}
-      }
+      },
+      "id": "wf2-dt",
+      "name": "Registrar escalonamento",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1168,
+        304
+      ]
     },
     {
-      "id": "wf2-gmail",
-      "name": "Notificar equipe (Gmail)",
-      "disabled": true,
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.2,
-      "position": [
-        940,
-        300
-      ],
       "parameters": {
-        "resource": "message",
-        "operation": "send",
-        "sendTo": "plantao@sema.mt.exemplo.gov.br",
-        "subject": "=[{{ $('Preparar escalonamento').item.json.prioridade }}] Escalonamento {{ $('Preparar escalonamento').item.json.protocolo }}",
+        "sendTo": "ficdev0002@gmail.com",
+        "subject": "=[desafio02iaagentes] [{{ $('Preparar escalonamento').item.json.prioridade }}] Escalonamento {{ $('Preparar escalonamento').item.json.protocolo }}",
         "emailType": "text",
         "message": "=Protocolo: {{ $('Preparar escalonamento').item.json.protocolo }}\nSetor: {{ $('Preparar escalonamento').item.json.setor }}\nPrioridade: {{ $('Preparar escalonamento').item.json.prioridade }}\nPrazo: {{ $('Preparar escalonamento').item.json.prazo }}\nMotivo: {{ $('Preparar escalonamento').item.json.motivo }}",
         "options": {
           "appendAttribution": false
         }
       },
-      "webhookId": "e53fa1c5-627c-4dd6-a0f4-33bb39664754"
+      "id": "wf2-gmail",
+      "name": "Notificar equipe (Gmail)",
+      "webhookId": "5f94967e-ffec-48da-a30c-39d897284c61",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1408,
+        304
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      }
     },
     {
-      "id": "wf2-resp",
-      "name": "Resposta do escalonamento",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1180,
-        300
-      ],
       "parameters": {
         "assignments": {
           "assignments": [
@@ -157,13 +190,49 @@
             }
           ]
         },
-        "includeOtherFields": false,
         "options": {}
-      }
+      },
+      "id": "wf2-resp",
+      "name": "Resposta do escalonamento",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1648,
+        304
+      ]
     }
   ],
   "connections": {
     "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Já possui protocolo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Já possui protocolo?": {
+      "main": [
+        [
+          {
+            "node": "Preparar escalonamento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gerar protocolo sequencial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar protocolo sequencial": {
       "main": [
         [
           {
@@ -209,9 +278,10 @@
     }
   },
   "settings": {
-    "errorWorkflow": "w0y8tBHx95BnUh07",
+    "errorWorkflow": "3nPz3BfgNLLTcaEP",
     "timezone": "America/Cuiaba",
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
   "pinData": {}
 }

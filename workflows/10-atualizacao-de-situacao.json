@@ -1,0 +1,489 @@
+{
+  "name": "10 - Atualizacao de situacao",
+  "nodes": [
+    {
+      "id": "wf10-form",
+      "name": "Formulário de Atualização",
+      "webhookId": "desafio02-atualizar-situacao",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        160,
+        300
+      ],
+      "parameters": {
+        "path": "desafio02-atualizar-situacao",
+        "formTitle": "Atualização de Situação de Demanda — SEMA-MT",
+        "formDescription": "Alteração de situação de protocolo registrado na Central de Atendimento.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Protocolo",
+              "fieldType": "text",
+              "placeholder": "SEMA-AAAAMMDD-NNNNN",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Nova situação",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "EM_ANALISE"
+                  },
+                  {
+                    "option": "AGUARDANDO_DOCUMENTACAO"
+                  },
+                  {
+                    "option": "ESCALONADA"
+                  },
+                  {
+                    "option": "CONCLUIDA"
+                  },
+                  {
+                    "option": "ARQUIVADA"
+                  },
+                  {
+                    "option": "REGISTRADA"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Observação",
+              "fieldType": "textarea",
+              "placeholder": "Observação interna opcional",
+              "requiredField": false
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Atualizar situação",
+          "path": "desafio02-atualizar-situacao"
+        }
+      }
+    },
+    {
+      "id": "wf10-norm",
+      "name": "Normalizar atualização",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "u1",
+              "name": "protocolo",
+              "value": "={{ String($json['Protocolo'] || '').trim().toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "u2",
+              "name": "nova_situacao",
+              "value": "={{ String($json['Nova situação'] || '').trim().toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "u3",
+              "name": "observacao",
+              "value": "={{ String($json['Observação'] || '').trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf10-get-dem",
+      "name": "Buscar em demandas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        640,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "demandas",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $json.protocolo }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "wf10-get-esc",
+      "name": "Buscar em escalonamentos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "escalonamentos",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalizar atualização').first().json.protocolo }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "wf10-eval",
+      "name": "Avaliar registros",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const req = $('Normalizar atualização').first().json;\nconst dems = $('Buscar em demandas').all().map(i => i.json).filter(r => r && r.protocolo);\nconst escs = $('Buscar em escalonamentos').all().map(i => i.json).filter(r => r && r.protocolo);\n\nconst temDemanda = dems.length > 0;\nconst temEscalonamento = escs.length > 0;\nconst encontrado = temDemanda || temEscalonamento;\nconst situacao_anterior = (temDemanda ? dems[0].situacao : '') || (temEscalonamento ? escs[0].situacao : '');\n\nreturn [{\n  json: {\n    ...req,\n    encontrado,\n    tem_demanda: temDemanda,\n    tem_escalonamento: temEscalonamento,\n    situacao_anterior,\n    atualizado_em: $now.setZone('America/Cuiaba').toISO(),\n  },\n}];"
+      }
+    },
+    {
+      "id": "wf10-if-dem",
+      "name": "Existe em demandas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1360,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ed1",
+              "leftValue": "={{ $json.tem_demanda }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf10-upd-dem",
+      "name": "Atualizar demanda",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        180
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "demandas",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Avaliar registros').first().json.protocolo }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "situacao": "={{ $('Avaliar registros').first().json.nova_situacao }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "situacao",
+              "displayName": "situacao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf10-if-esc",
+      "name": "Existe em escalonamentos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1840,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ee1",
+              "leftValue": "={{ $('Avaliar registros').first().json.tem_escalonamento }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf10-upd-esc",
+      "name": "Atualizar escalonamento",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        180
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "escalonamentos",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Avaliar registros').first().json.protocolo }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "situacao": "={{ $('Avaliar registros').first().json.nova_situacao }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "situacao",
+              "displayName": "situacao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf10-resp-form",
+      "name": "Conclusão Atualização (Formulário)",
+      "webhookId": "1e698f4f-6789-4b2c-ac2c-622700336d39",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2340,
+        300
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $('Avaliar registros').first().json.encontrado ? 'Situação atualizada' : 'Protocolo não encontrado' }}",
+        "completionMessage": "={{ $('Avaliar registros').first().json.encontrado ? ('Protocolo: ' + $('Avaliar registros').first().json.protocolo + '\\nSituação anterior: ' + $('Avaliar registros').first().json.situacao_anterior + '\\nNova situação: ' + $('Avaliar registros').first().json.nova_situacao) : ('O protocolo ' + $('Avaliar registros').first().json.protocolo + ' não foi localizado nos registros da Central.') }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Formulário de Atualização": {
+      "main": [
+        [
+          {
+            "node": "Normalizar atualização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar atualização": {
+      "main": [
+        [
+          {
+            "node": "Buscar em demandas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar em demandas": {
+      "main": [
+        [
+          {
+            "node": "Buscar em escalonamentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar em escalonamentos": {
+      "main": [
+        [
+          {
+            "node": "Avaliar registros",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avaliar registros": {
+      "main": [
+        [
+          {
+            "node": "Existe em demandas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existe em demandas?": {
+      "main": [
+        [
+          {
+            "node": "Atualizar demanda",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Existe em escalonamentos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar demanda": {
+      "main": [
+        [
+          {
+            "node": "Existe em escalonamentos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existe em escalonamentos?": {
+      "main": [
+        [
+          {
+            "node": "Atualizar escalonamento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conclusão Atualização (Formulário)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar escalonamento": {
+      "main": [
+        [
+          {
+            "node": "Conclusão Atualização (Formulário)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "3nPz3BfgNLLTcaEP",
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

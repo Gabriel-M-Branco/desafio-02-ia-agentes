@@ -1,0 +1,201 @@
+{
+  "name": "12 - Formulario do cidadao",
+  "nodes": [
+    {
+      "id": "wf12-trig",
+      "name": "Formulário do Cidadão",
+      "webhookId": "desafio02-formulario",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        180,
+        300
+      ],
+      "parameters": {
+        "path": "desafio02-formulario",
+        "formTitle": "Central de Demandas Ambientais — SEMA-MT",
+        "formDescription": "Formulário para registro de solicitações, dúvidas e denúncias ambientais junto à SEMA-MT.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Nome completo",
+              "fieldType": "text",
+              "placeholder": "Nome do solicitante",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "E-mail",
+              "fieldType": "email",
+              "placeholder": "contato@exemplo.com",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Telefone",
+              "fieldType": "text",
+              "placeholder": "(65) 99999-0000",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Assunto",
+              "fieldType": "text",
+              "placeholder": "Resumo do assunto",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Descrição da demanda",
+              "fieldType": "textarea",
+              "placeholder": "Descreva detalhadamente a solicitação ou ocorrência",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Enviar demanda",
+          "path": "desafio02-formulario"
+        }
+      }
+    },
+    {
+      "id": "wf12-map",
+      "name": "Preparar demanda do formulário",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "id_externo",
+              "value": "={{ 'FORM-' + $now.setZone('America/Cuiaba').toFormat('yyyyLLddHHmmss') + '-' + $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "m2",
+              "name": "nome",
+              "value": "={{ String($json['Nome completo'] || 'Não informado').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "m3",
+              "name": "email",
+              "value": "={{ String($json['E-mail'] || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "m4",
+              "name": "telefone",
+              "value": "={{ String($json['Telefone'] || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "m5",
+              "name": "assunto",
+              "value": "={{ String($json['Assunto'] || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "m6",
+              "name": "texto",
+              "value": "={{ String($json['Descrição da demanda'] || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "m7",
+              "name": "recebido_em",
+              "value": "={{ $now.setZone('America/Cuiaba').toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "wf12-call",
+      "name": "Encaminhar para classificação",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YafLv3BiJ3uWrQ3H"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "wf12-done",
+      "name": "Conclusão do Formulário",
+      "webhookId": "827bb388-ab0b-4e4f-9cec-12d726117a32",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.protocolo ? ('Demanda registrada — Protocolo ' + $json.protocolo) : 'Demanda não registrada' }}",
+        "completionMessage": "={{ $json.protocolo ? ('Protocolo: ' + $json.protocolo + '\\nSetor: ' + $json.setor + '\\nSituação: ' + $json.situacao + '\\nPrazo: ' + $json.prazo + '\\n\\n' + $json.resposta) : $json.resposta }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Formulário do Cidadão": {
+      "main": [
+        [
+          {
+            "node": "Preparar demanda do formulário",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar demanda do formulário": {
+      "main": [
+        [
+          {
+            "node": "Encaminhar para classificação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encaminhar para classificação": {
+      "main": [
+        [
+          {
+            "node": "Conclusão do Formulário",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "3nPz3BfgNLLTcaEP",
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

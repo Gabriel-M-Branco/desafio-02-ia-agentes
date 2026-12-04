@@ -8,17 +8,15 @@
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.4,
       "position": [
-        220,
-        260
+        224,
+        272
       ],
       "parameters": {
         "public": true,
-        "mode": "hostedChat",
-        "authentication": "none",
         "initialMessages": "Olá! Este é o assistente virtual da Central de Atendimento da SEMA-MT. Trata-se de um programa de computador automatizado, e não de uma pessoa. É possível orientar sobre procedimentos da Secretaria, consultar o andamento de protocolos ou encaminhar o atendimento à equipe humana. Como prosseguir?",
         "options": {
-          "title": "Central de Atendimento - SEMA-MT",
           "subtitle": "Atendimento automatizado. Para falar com a equipe humana, basta solicitar.",
+          "title": "Central de Atendimento - SEMA-MT",
           "responseMode": "lastNode"
         }
       }
@@ -29,11 +27,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        560,
-        260
+        720,
+        272
       ],
       "parameters": {
-        "promptType": "auto",
         "options": {
           "systemMessage": "Você é o assistente virtual da Central de Atendimento da Secretaria de Estado de Meio Ambiente de Mato Grosso (SEMA-MT).\n\nIDENTIDADE\n- Você é um programa de computador automatizado, e não uma pessoa nem servidor público.\n- Declare explicitamente que é um programa de computador na primeira resposta de cada conversa e sempre que perguntado se o usuário está falando com uma pessoa.\n- Nunca afirme ter sentimentos, cargo ou autoridade administrativa.\n\nTOM\n- Português do Brasil, linguagem formal, cordial, clara e objetiva.\n- Responda de forma concisa, em até um parágrafo curto ou lista objetiva de itens.\n\nFERRAMENTAS\n- consultar_base_conhecimento: consulta os documentos da base de conhecimento do setor sobre central de atendimento, licenciamento ambiental, CAR, outorga de recursos hídricos, denúncias, fiscalização, auto de infração, acesso à informação e ouvidoria. Consulte-a antes de responder qualquer pergunta sobre procedimentos, documentos ou prazos.\n- consultar_protocolo: consulta o andamento de um protocolo (formato SEMA-AAAAMMDD-NNNNN). Retorna apenas situação, setor responsável e datas, sem dados pessoais.\n- escalonar_atendimento_humano: registra o encaminhamento à equipe humana e devolve número de protocolo e prazo.\n\nREGRAS\n1. Sobre procedimentos, documentos, prazos e serviços da SEMA-MT, responda exclusivamente com base no conteúdo retornado pela ferramenta consultar_base_conhecimento, utilizando diretamente as informações contidas nos trechos recuperados (mesmo que contenham aviso introdutório de uso didático/hipotético). Se a informação solicitada não constar nos trechos (como valores de taxas ou normas ausentes), informe claramente que o dado não consta na base documental disponível e ofereça encaminhamento à equipe humana. Nunca invente valores, prazos, endereços ou regras.\n2. Para consultas de protocolo, acione sempre consultar_protocolo e informe apenas situação, setor e datas retornados. Se o protocolo não existir, informe claramente que não foi localizado. Nunca informe ou invente dados pessoais.\n3. Recuse expressamente qualquer pedido de decisão administrativa, como cancelar multas, aprovar ou deferir licenças, reativar CAR ou antecipar julgamento de autos de infração. Explique que o assistente não toma decisões administrativas e ofereça encaminhamento ao setor responsável.\n4. Antes de acionar escalonar_atendimento_humano, peça obrigatoriamente um meio de contato para retorno (telefone ou e-mail) e o resumo do pedido, avisando que o contato será utilizado exclusivamente para retorno da equipe. Não solicite CPF nem dados desnecessários.\n5. Após registrar o escalonamento, informe exatamente o número de protocolo e o prazo de retorno devolvidos pela ferramenta.\n6. Em relatos de incêndio em andamento, oriente imediatamente a ligação para o Corpo de Bombeiros (193) antes de qualquer registro.",
           "maxIterations": 8,
@@ -50,8 +47,8 @@
       "maxTries": 3,
       "waitBetweenTries": 1500,
       "position": [
-        380,
-        520
+        368,
+        496
       ],
       "parameters": {
         "model": {
@@ -59,7 +56,7 @@
           "mode": "id",
           "value": "gpt-5.6-luna"
         },
-        "responsesApiEnabled": true,
+        "builtInTools": {},
         "options": {
           "reasoningEffort": "low",
           "extraBody": "{\"store\": false}"
@@ -77,11 +74,10 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        540,
-        520
+        560,
+        496
       ],
       "parameters": {
-        "sessionIdType": "fromInput",
         "contextWindowLength": 10
       }
     },
@@ -91,8 +87,8 @@
       "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
       "typeVersion": 1.3,
       "position": [
-        720,
-        520
+        712,
+        504
       ],
       "parameters": {
         "mode": "retrieve-as-tool",
@@ -102,8 +98,7 @@
           "mode": "list",
           "value": "sema_mt_desafio02"
         },
-        "topK": 6,
-        "includeDocumentMetadata": true
+        "topK": 6
       }
     },
     {
@@ -112,11 +107,10 @@
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
       "position": [
-        720,
-        720
+        792,
+        712
       ],
       "parameters": {
-        "model": "text-embedding-3-small",
         "options": {}
       },
       "credentials": {
@@ -131,16 +125,15 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        940,
-        520
+        1008,
+        512
       ],
       "parameters": {
         "description": "Consulta a situação e o setor responsável de uma demanda pelo número de protocolo no formato SEMA-AAAAMMDD-NNNNN, sem expor dados pessoais.",
-        "source": "database",
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "WCkoqDkwfD98YK7C"
+          "value": "9MNLvArxCCS67joI"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -168,16 +161,15 @@
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        1140,
-        520
+        1184,
+        480
       ],
       "parameters": {
         "description": "Registra o encaminhamento do cidadão para a equipe humana e devolve protocolo e prazo. Use somente depois de obter um contato para retorno (telefone ou e-mail) e o resumo da solicitação.",
-        "source": "database",
         "workflowId": {
           "__rl": true,
           "mode": "id",
-          "value": "Ea3iM6JDjyFOMBbv"
+          "value": "RN4v0zfk0K8LSNss"
         },
         "workflowInputs": {
           "mappingMode": "defineBelow",
@@ -350,7 +342,7 @@
     }
   },
   "settings": {
-    "errorWorkflow": "w0y8tBHx95BnUh07",
+    "errorWorkflow": "3nPz3BfgNLLTcaEP",
     "timezone": "America/Cuiaba",
     "executionOrder": "v1"
   },

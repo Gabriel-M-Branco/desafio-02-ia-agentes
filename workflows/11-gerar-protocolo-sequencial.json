@@ -1,0 +1,248 @@
+{
+  "name": "11 - Gerar protocolo sequencial",
+  "nodes": [
+    {
+      "id": "wf11-trigger",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "wf11-key",
+      "name": "Calcular chave do dia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const agora = $now.setZone('America/Cuiaba');\nconst dataStr = agora.toFormat('yyyyLLdd');\nreturn [{ json: { dataStr, chave: `protocolo-${dataStr}` } }];"
+      }
+    },
+    {
+      "id": "wf11-get",
+      "name": "Ler contador",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "contadores",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chave",
+              "condition": "eq",
+              "keyValue": "={{ $json.chave }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "wf11-inc",
+      "name": "Incrementar contador",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const cfg = $('Calcular chave do dia').first().json;\nconst row = $input.first()?.json || {};\nconst atual = Number(row.ultimo_numero || 0);\nconst proximo = atual + 1;\nconst seqStr = String(proximo).padStart(5, '0');\nconst protocolo = `SEMA-${cfg.dataStr}-${seqStr}`;\nconst atualizado_em = $now.setZone('America/Cuiaba').toISO();\n\nreturn [{\n  json: {\n    chave: cfg.chave,\n    ultimo_numero: proximo,\n    atualizado_em,\n    protocolo,\n  },\n}];"
+      }
+    },
+    {
+      "id": "wf11-upsert",
+      "name": "Gravar contador",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1160,
+        300
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "contadores",
+          "mode": "name"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chave",
+              "condition": "eq",
+              "keyValue": "={{ $json.chave }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chave": "={{ $json.chave }}",
+            "ultimo_numero": "={{ $json.ultimo_numero }}",
+            "atualizado_em": "={{ $json.atualizado_em }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chave",
+              "displayName": "chave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ultimo_numero",
+              "displayName": "ultimo_numero",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "atualizado_em",
+              "displayName": "atualizado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wf11-ret",
+      "name": "Retornar protocolo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1400,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "protocolo",
+              "value": "={{ $('Incrementar contador').item.json.protocolo }}",
+              "type": "string"
+            },
+            {
+              "id": "p2",
+              "name": "numero_sequencial",
+              "value": "={{ $('Incrementar contador').item.json.ultimo_numero }}",
+              "type": "number"
+            },
+            {
+              "id": "p3",
+              "name": "chave",
+              "value": "={{ $('Incrementar contador').item.json.chave }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Calcular chave do dia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular chave do dia": {
+      "main": [
+        [
+          {
+            "node": "Ler contador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler contador": {
+      "main": [
+        [
+          {
+            "node": "Incrementar contador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incrementar contador": {
+      "main": [
+        [
+          {
+            "node": "Gravar contador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar contador": {
+      "main": [
+        [
+          {
+            "node": "Retornar protocolo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "3nPz3BfgNLLTcaEP",
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
